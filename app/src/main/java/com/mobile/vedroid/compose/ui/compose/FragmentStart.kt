@@ -27,22 +27,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import com.mobile.vedroid.compose.R
-import com.mobile.vedroid.compose.model.UserAccount
+import com.mobile.vedroid.compose.model.Account
 import com.mobile.vedroid.compose.ui.theme.MobileAndroidAppComposeTheme
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun FragmentStart (
-    user: UserAccount? = null,
+    user: Account? = null,
 
     returningInClick: () -> Unit = { Log.d("VEDRO_ID", "FragmentStart: click to returning screen")},
     finalClick: () -> Unit = { Log.d("VEDRO_ID", "FragmentStart: click to final screen")},
@@ -61,6 +61,7 @@ fun FragmentStart (
             ) {
                 OutlinedButton (
                     onClick = returningInClick,
+                    modifier = Modifier.testTag("start-register"),
                     border = BorderStroke(
                         ButtonDefaults.outlinedButtonBorder(true).width,
                         MaterialTheme.colorScheme.primary
@@ -133,8 +134,9 @@ fun FragmentStart (
                 },
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier =
-                    Modifier.constrainAs(greeting){
+                modifier = Modifier
+                    .testTag("start-greeting")
+                    .constrainAs(greeting){
                         top.linkTo(parent.top)
                         bottom.linkTo(parent.bottom)
                         start.linkTo(parent.start)
@@ -159,6 +161,6 @@ private fun PreviewFragmentStart(){
     MobileAndroidAppComposeTheme (dynamicColor = false) {
 //        FragmentStart()
 //        FragmentStart(UserAccount("Anna", false))
-        FragmentStart(UserAccount("Bob", true))
+        FragmentStart(Account("Bob", true))
     }
 }

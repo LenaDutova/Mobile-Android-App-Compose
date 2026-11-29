@@ -26,21 +26,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import com.mobile.vedroid.compose.R
-import com.mobile.vedroid.compose.model.UserAccount
-import com.mobile.vedroid.compose.storage.AccountRepository
+import com.mobile.vedroid.compose.model.Account
+import com.mobile.vedroid.compose.model.AccountError
+import com.mobile.vedroid.compose.model.AccountValidation
 import com.mobile.vedroid.compose.ui.theme.MobileAndroidAppComposeTheme
 import kotlinx.coroutines.launch
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun FragmentReturning(
-    returningInClick: (UserAccount) -> Unit = { user -> Log.d("VEDRO_ID", "FragmentReturning: click from returning screen")}
+    returningInClick: (Account) -> Unit = { Log.d("VEDRO_ID", "FragmentReturning: click from returning screen")}
 ){
     val context = LocalContext.current
     val options = listOf(
@@ -55,22 +57,33 @@ fun FragmentReturning(
     val snackbarHostState  = remember { SnackbarHostState() }
     val coroutineScope  = rememberCoroutineScope()
 
-    val isNameError = name.isEmpty()
-    val isGenderError = sex == 1
+    val getGender: (Int) -> Boolean? = { sex ->
+        when (sex) {
+            0 -> true
+            2 -> false
+            else -> null
+        }
+    }
+
+    val isNameError = name.trim().isEmpty()
+
     val logInClick:() -> Unit = {
-        if (isNameError || isGenderError){
-            coroutineScope.launch {
-                val message = buildString {
-                    append(context.getString(R.string.text_please))
-                    if (isNameError) append(context.getString(R.string.text_no_name))
-                    if (isGenderError) append(context.getString(R.string.text_no_gender))
-                }
-                snackbarHostState.showSnackbar(message)
+        when (val result  = AccountValidation.validate(name, getGender(sex))) {
+            is AccountValidation.SuccessAccount -> {
+                returningInClick (result.user) // Return to Start new account
             }
-        } else {
-            // Return to Start new account
-            val user = UserAccount(name, sex == 0)
-            returningInClick (user)
+            is AccountValidation.ErrorAccount -> {
+                val isNameError = AccountError.EmptyName in result.errors
+                val isGenderError = AccountError.UndefinedGender in result.errors
+                coroutineScope.launch {
+                    val message = buildString {
+                        append(context.getString(R.string.text_please))
+                        if (isNameError) append(context.getString(R.string.text_no_name))
+                        if (isGenderError) append(context.getString(R.string.text_no_gender))
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
         }
     }
 
@@ -90,7 +103,7 @@ fun FragmentReturning(
                 value = name,
                 onValueChange = { name = it },
                 label = {
-                    Text( "${stringResource(R.string.text_please)}${stringResource(R.string.text_no_name)}")
+                    Text(stringResource(R.string.et_enter_name))
                 },
                 placeholder = {
                     Text(stringResource(R.string.et_enter_name))
@@ -100,6 +113,7 @@ fun FragmentReturning(
 
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("registration-name") // add tag to find view in tests
                     .constrainAs(textField) {
                         bottom.linkTo(buttonGroup.top, margin = 16.dp)
                         start.linkTo(parent.start)
@@ -108,6 +122,7 @@ fun FragmentReturning(
             )
 
             SingleChoiceSegmentedButtonRow(modifier = Modifier
+                .testTag("registration-gender-options")
                 .constrainAs(buttonGroup) {
                     top.linkTo(parent.top)
                     bottom.linkTo(parent.bottom)
@@ -117,6 +132,13 @@ fun FragmentReturning(
             ){
                 options.forEachIndexed {index, label ->
                     SegmentedButton(
+                        modifier = Modifier.testTag(
+                            when (index) {
+                                0 -> "registration-gender-man"
+                                2 -> "registration-gender-woman"
+                                else -> "registration-gender-undefined"
+                            }
+                        ),
                         shape = SegmentedButtonDefaults.itemShape(
                             index = index,
                             count = options.size
@@ -133,6 +155,7 @@ fun FragmentReturning(
             Button (
                 onClick = logInClick,
                 modifier = Modifier
+                    .testTag("registration-submit")
                     .constrainAs(button) {
                         top.linkTo(buttonGroup.bottom, 16.dp)
                         start.linkTo(parent.start)
